@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Meterline — Deterministic LLM Cost Optimizer",
+  title: "Meterline — LLM API Cost Breakdown & Optimizer",
   description:
-    "Instant, deterministic LLM API cost breakdown, model downgrade recommendations, and optimization strategies.",
+    "Deterministic LLM API cost calculator and optimizer across 6 providers with caching, batching, routing, and tier-downgrade recommendations.",
 };
 
 export default function RootLayout({
@@ -28,7 +28,9 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-950">
+        {children}
+      </body>
     </html>
   );
 }
