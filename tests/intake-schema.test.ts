@@ -191,4 +191,39 @@ describe("Meterline intake Zod schema validation", () => {
     });
     expect(overflowCache.success).toBe(false);
   });
+
+  it("5. validates DeepSeek V3 RAG workload with 0% caching and 30% batch eligibility", () => {
+    const deepSeekPayload = {
+      lines: [
+        {
+          id: "internal-rag-search-pipeline",
+          name: "Internal RAG search pipeline",
+          providerId: "deepseek",
+          modelId: "deepseek-v3",
+          monthlyInputTokens: 80_000_000,
+          monthlyOutputTokens: 5_000_000,
+          cacheHitRate: 0,
+          batchEligibleRate: 0.3,
+        },
+      ],
+      assumptions: [
+        "Mapped DeepSeek V3 to deepseek-v3.",
+        "Applied 30% batchEligibleRate (DeepSeek catalog batch discount is 0%).",
+      ],
+    };
+
+    const parsed = IntakeResponseSchema.safeParse(deepSeekPayload);
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+
+    const analysis = analyzeWorkloadCosts(parsed.data.lines);
+    // 80M * $0.27 ($21.60) + 5M * $1.10 ($5.50) = $27.10/mo; 0% batch discount on DeepSeek
+    expect(analysis.totalBaselineMonthlyCost).toBeCloseTo(27.1, 6);
+    expect(analysis.totalOptimizedMonthlyCost).toBeCloseTo(27.1, 6);
+    expect(analysis.savingsBreakdown.batching).toBe(0);
+    expect(analysis.downgradeSuggestions[0]?.suggestedModelId).toBe(
+      "deepseek-v3-lite",
+    );
+  });
 });
+
