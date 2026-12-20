@@ -47,7 +47,7 @@ Validation invariants enforced by `WorkloadLineSchema`:
 ## Provider Resolution & Environment Variables
 
 `POST /api/intake` checks environment variables in priority order:
-1. `GEMINI_API_KEY` (optional override: `GEMINI_MODEL`, default `gemini-2.5-flash`)
+1. `GEMINI_API_KEY` (optional override: `GEMINI_MODEL`, default `gemini-3.5-flash-lite`)
 2. `OPENAI_API_KEY` (optional override: `OPENAI_MODEL`, default `gpt-4.1-mini`)
 3. `LLM_API_KEY` (optional overrides: `LLM_BASE_URL`, `LLM_MODEL`)
 
@@ -61,3 +61,4 @@ The intake endpoint **never crashes the UI** and never exposes raw stack traces 
 | No API key configured in env | `200` | `{ fallback: true, error: "AI intake is currently offline..." }` | Shows calm inline banner; manual calculator remains 100% functional |
 | Upstream API timeout / HTTP error | `200` | `{ fallback: true, error: "We couldn't reach the AI parser..." }` | Preserves existing manual rows and points user to manual controls |
 | Non-JSON or Zod schema mismatch | `422` | `{ fallback: true, error: "The parsed workload didn't match..." }` | Rejects malformed data before touching state; directs user to manual form |
+
