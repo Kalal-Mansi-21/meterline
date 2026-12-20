@@ -32,3 +32,35 @@ Completed the Day 1 foundation for **Meterline**: installed all runtime and test
   5. Combined caching + batching + downgrade savings bounds (non-negative and never exceeding baseline).
   6. Zero-token edge case returning `$0` with no `NaN`.
 - Verified `npm run lint`, `npm run typecheck`, and `npm test` all pass with exit code `0`.
+
+---
+
+## Day 2 — 2026-12-20
+
+### Summary
+Built the shared Zod validation layer, the plain-English AI intake API with graceful fallback, a clean light-themed interactive workload calculator UI with `localStorage` persistence and real-time cost preview, schema validation unit tests, and Day 2 architecture/prompt documentation.
+
+### What Was Built
+- **Shared Zod Validation Schema (`lib/schema.ts`)**
+  - Defined `ProviderIdSchema`, `ModelIdSchema`, `RoutingSplitEntrySchema`, `WorkloadLineSchema`, `IntakeRequestSchema`, and `IntakeResponseSchema` grounded directly in the 18-model catalog (`lib/models.ts`).
+  - Added cross-field refinements ensuring `providerId` matches the chosen `modelId`, `cacheHitRate + cacheWriteRate <= 1.0`, and `routingSplit` shares sum to `1.0 ± 1e-4`.
+- **Plain-English AI Intake API (`app/api/intake/route.ts`, `lib/intake-prompt.ts`)**
+  - Implemented `POST /api/intake` supporting `GEMINI_API_KEY`, `OPENAI_API_KEY`, and `LLM_API_KEY` (in priority order) with strict JSON-mode requests and `IntakeResponseSchema.safeParse()` verification.
+  - Added graceful `{ fallback: true, error }` responses whenever no API key is configured, the upstream provider fails, or output fails schema validation—keeping the UI completely resilient.
+- **Light-Themed Interactive UI (`components/WorkloadForm.tsx`, `app/page.tsx`, `app/globals.css`, `app/layout.tsx`)**
+  - Built a minimalist white-card SaaS workspace with a 4-card Live Cost Preview Bar powered directly by `analyzeWorkloadCosts()` (zero LLM math), including a one-click Apply Downgrade action.
+  - Added the Plain-English AI Intake Box with clickable example prompt chips, loading states, assumption display, and calm inline fallback banners.
+  - Built manual workload row management (add, duplicate, remove, 6-provider + filtered 18-model dropdowns, monthly input/output token fields, 0–100% cache hit & batch-eligible sliders) with automatic `localStorage` persistence via `useSyncExternalStore`.
+- **Documentation**
+  - Created `PROMPTS.md` documenting the intake system prompt, JSON schema, and fallback behavior.
+  - Created `ARCHITECTURE.md` with component boundaries and a Mermaid data flow diagram.
+  - Created a blank `CUSTOMER_CONVERSATIONS.md` template ready for real user discovery interviews.
+
+### Key Decisions
+- Kept `lib/intake-prompt.ts` separate from `app/api/intake/route.ts` to respect Next.js App Router route export constraints.
+- Used `useSyncExternalStore` with referential snapshot caching and Zod re-validation for `localStorage` persistence to avoid React 19 hydration mismatches and `setState`-in-`useEffect` lint issues.
+- Removed the default dark-mode media override in `app/globals.css` so the light-themed SaaS aesthetic stays consistent across OS preferences.
+
+### Testing & Verification
+- Added 4 Vitest schema tests in `tests/intake-schema.test.ts` (bringing the suite to 10 passing tests across 2 test files) covering valid AI JSON parsing, out-of-range/unknown/mismatched fields, invalid `routingSplit` sums, and blank names / cache partition overflow.
+- Verified `npm run lint`, `npm run typecheck`, and `npm test` all pass with exit code `0`.
