@@ -64,3 +64,30 @@ Built the shared Zod validation layer, the plain-English AI intake API with grac
 ### Testing & Verification
 - Added 4 Vitest schema tests in `tests/intake-schema.test.ts` (bringing the suite to 10 passing tests across 2 test files) covering valid AI JSON parsing, out-of-range/unknown/mismatched fields, invalid `routingSplit` sums, and blank names / cache partition overflow.
 - Verified `npm run lint`, `npm run typecheck`, and `npm test` all pass with exit code `0`.
+
+---
+
+## Day 3 — 2026-12-21
+
+### Summary
+Completed the visual Results Dashboard with Recharts interactive charts and a 6-provider comparison matrix, added Zod-validated lead capture and shareable snapshot APIs with in-memory IP + global rate limiting, built dynamic Open Graph preview cards for `/r/[id]`, and authored the Day 3 GTM, unit economics, landing copy, and metrics docs.
+
+### What Was Built
+- **Visual Results Dashboard (`app/results/page.tsx`, `components/ResultsDashboard.tsx`, `lib/workload-store.ts`)**
+  - Extracted the reactive `localStorage` workload store and currency/token formatters into `lib/workload-store.ts` shared across `/` and `/results`.
+  - Installed `recharts` and built two responsive charts: **Baseline vs. Optimized Spend by Workload** (grouped bar chart) and **Monthly Savings by Optimization Lever** (horizontal bar chart covering caching, batching, routing, and downgrade).
+  - Added 4 KPI summary cards (baseline spend, optimized spend, total estimated savings `$`/`%`, top optimization lever), a **Line-by-Line Breakdown Table**, and a **Side-by-Side 6-Provider × 3-Tier Comparison Matrix** highlighting the lowest-cost model per tier.
+  - Added a **"View Full Results Dashboard →"** CTA in the Live Cost Preview Bar on `app/page.tsx` (`components/WorkloadForm.tsx`).
+- **Lead Capture, Storage & Abuse Protection (`lib/rate-limit.ts`, `lib/storage.ts`, `app/api/leads/route.ts`, `app/api/intake/route.ts`)**
+  - Added `LeadCaptureSchema` and `ShareSnapshotSchema` to `lib/schema.ts`.
+  - Implemented `lib/rate-limit.ts` providing per-IP window limits and global rolling request caps across `/api/intake`, `/api/leads`, and `/api/shares`.
+  - Implemented `lib/storage.ts` supporting Supabase REST persistence (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`) and Resend email delivery (`RESEND_API_KEY`) with zero-config local temp-store and console-log fallbacks for local development.
+- **Shareable Public URLs & Dynamic OG Images (`app/api/shares/route.ts`, `app/r/[id]/page.tsx`, `app/r/[id]/opengraph-image.tsx`)**
+  - Built `POST /api/shares` returning short 8-character IDs and `/r/[id]` read-only Results Dashboard pages with an **"Edit in Calculator"** clone action and **"Copy Share Link"** button.
+  - Built dynamic `1200×630` Open Graph PNG cards using Next.js `ImageResponse` (`next/og`) displaying total monthly baseline spend, optimized spend, and estimated savings %.
+- **Day 3 Strategy & Launch Docs**
+  - Created `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, and `METRICS.md`.
+
+### Testing & Verification
+- Added 4 Vitest unit tests in `tests/leads-and-rate-limit.test.ts` covering `LeadCaptureSchema`, `ShareSnapshotSchema`, per-IP rate-limit windowing/reset, and global request-cap enforcement (15 total passing tests across 3 test files).
+- Verified `npm run lint`, `npm run typecheck`, and `npm test` all pass with exit code `0`.
