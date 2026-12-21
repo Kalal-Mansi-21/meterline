@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildIntakeSystemPrompt } from "@/lib/intake-prompt";
+import { enforceRouteLimits } from "@/lib/rate-limit";
 import {
   IntakeRequestSchema,
   IntakeResponseSchema,
@@ -270,6 +271,27 @@ function fallbackResponse(error: string, status: 200 | 422 = 200) {
 }
 
 export async function POST(request: Request) {
+  const rateLimit = enforceRouteLimits(request, {
+    routeName: "intake",
+    perIp: { limit: 20, windowMs: 60_000 },
+    globalCap: { limit: 300, windowMs: 3_600_000 },
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        fallback: true,
+        error:
+          rateLimit.reason === "global_request_cap"
+            ? "AI intake is temporarily busy right now. Use the manual workload form below—all cost math runs locally with no limits."
+            : `Too many AI parse requests. Please wait ${rateLimit.retryAfterSeconds}s or enter your workload manually below.`,
+      } satisfies IntakeApiFallback,
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      },
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();

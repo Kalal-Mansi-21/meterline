@@ -117,6 +117,31 @@ export const IntakeResponseSchema = z.object({
 export type ValidatedWorkloadLine = z.infer<typeof WorkloadLineSchema>;
 export type IntakeResponse = z.infer<typeof IntakeResponseSchema>;
 
+export const LeadCaptureSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Please enter a valid email address.")
+    .max(254, "Email address is too long."),
+  company: z.string().trim().max(120).optional(),
+  lines: z
+    .array(WorkloadLineSchema)
+    .min(1, "At least one workload line is required.")
+    .max(25, "Maximum 25 workload lines per report."),
+  shareId: z.string().trim().min(4).max(32).optional(),
+});
+
+export const ShareSnapshotSchema = z.object({
+  lines: z
+    .array(WorkloadLineSchema)
+    .min(1, "At least one workload line is required.")
+    .max(25, "Maximum 25 workload lines per share."),
+  title: z.string().trim().max(120).optional(),
+});
+
+export type LeadCaptureInput = z.infer<typeof LeadCaptureSchema>;
+export type ShareSnapshotInput = z.infer<typeof ShareSnapshotSchema>;
+
 export interface IntakeApiSuccess extends IntakeResponse {
   fallback: false;
   providerUsed: "gemini" | "openai" | "custom";
@@ -128,3 +153,4 @@ export interface IntakeApiFallback {
 }
 
 export type IntakeApiResult = IntakeApiSuccess | IntakeApiFallback;
+
