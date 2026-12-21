@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   AlertCircle,
   ArrowDownRight,
+  ArrowRight,
+  BarChart3,
   CheckCircle2,
   Copy,
   Layers,
@@ -26,34 +29,16 @@ import {
   type ModelTier,
   type ProviderId,
 } from "@/lib/models";
+import { PROVIDER_IDS, type IntakeApiResult } from "@/lib/schema";
 import {
-  PROVIDER_IDS,
-  WorkloadLineSchema,
-  type IntakeApiResult,
-} from "@/lib/schema";
-
-const STORAGE_KEY = "meterline:workloads:v1";
-
-const DEFAULT_WORKLOADS: WorkloadLine[] = [
-  {
-    id: "support-bot",
-    name: "Customer Support Bot",
-    modelId: "openai-gpt-4.1",
-    monthlyInputTokens: 50_000_000,
-    monthlyOutputTokens: 10_000_000,
-    cacheHitRate: 0.4,
-    batchEligibleRate: 0,
-  },
-  {
-    id: "nightly-summaries",
-    name: "Nightly Document Summaries",
-    modelId: "anthropic-claude-sonnet-4",
-    monthlyInputTokens: 30_000_000,
-    monthlyOutputTokens: 6_000_000,
-    cacheHitRate: 0.25,
-    batchEligibleRate: 0.8,
-  },
-];
+  DEFAULT_WORKLOADS,
+  formatCompactTokens,
+  formatUsd,
+  getServerWorkloadsSnapshot,
+  getWorkloadsSnapshot,
+  subscribeWorkloads,
+  writeWorkloads,
+} from "@/lib/workload-store";
 
 const EXAMPLE_PROMPTS = [
   "Support bot on GPT-4o with 50M input tokens/month, 10M output, 40% cached",
@@ -67,138 +52,11 @@ const TIER_LABELS: Record<ModelTier, string> = {
   small: "Small",
 };
 
-// Reactive localStorage store with referential caching for useSyncExternalStore
-const storeListeners = new Set<() => void>();
-let cachedRawStorage: string | null | undefined = undefined;
-let cachedParsedWorkloads: WorkloadLine[] = DEFAULT_WORKLOADS;
-
-function emitStoreChange() {
-  for (const listener of storeListeners) {
-    listener();
-  }
-}
-
-function subscribeWorkloads(listener: () => void): () => void {
-  storeListeners.add(listener);
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) {
-      cachedRawStorage = undefined;
-      listener();
-    }
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", handleStorage);
-  }
-  return () => {
-    storeListeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", handleStorage);
-    }
-  };
-}
-
-function getWorkloadsSnapshot(): WorkloadLine[] {
-  if (typeof window === "undefined") {
-    return DEFAULT_WORKLOADS;
-  }
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === cachedRawStorage) {
-      return cachedParsedWorkloads;
-    }
-    cachedRawStorage = raw;
-    if (!raw) {
-      cachedParsedWorkloads = DEFAULT_WORKLOADS;
-      return cachedParsedWorkloads;
-    }
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      cachedParsedWorkloads = DEFAULT_WORKLOADS;
-      return cachedParsedWorkloads;
-    }
-    const validLines: WorkloadLine[] = [];
-    for (const item of parsed) {
-      const checked = WorkloadLineSchema.safeParse(item);
-      if (checked.success) {
-        validLines.push({
-          id: checked.data.id,
-          name: checked.data.name,
-          modelId: checked.data.modelId,
-          monthlyInputTokens: checked.data.monthlyInputTokens,
-          monthlyOutputTokens: checked.data.monthlyOutputTokens,
-          cacheHitRate: checked.data.cacheHitRate,
-          batchEligibleRate: checked.data.batchEligibleRate,
-          ...(checked.data.cacheWriteRate !== undefined
-            ? { cacheWriteRate: checked.data.cacheWriteRate }
-            : {}),
-          ...(checked.data.routingSplit !== undefined
-            ? { routingSplit: checked.data.routingSplit }
-            : {}),
-        });
-      }
-    }
-    cachedParsedWorkloads = validLines;
-    return cachedParsedWorkloads;
-  } catch {
-    cachedParsedWorkloads = DEFAULT_WORKLOADS;
-    return cachedParsedWorkloads;
-  }
-}
-
-function getServerWorkloadsSnapshot(): WorkloadLine[] {
-  return DEFAULT_WORKLOADS;
-}
-
-function writeWorkloads(next: WorkloadLine[]) {
-  cachedParsedWorkloads = next;
-  if (typeof window !== "undefined") {
-    try {
-      const serialized = JSON.stringify(next);
-      cachedRawStorage = serialized;
-      window.localStorage.setItem(STORAGE_KEY, serialized);
-    } catch {
-      // Ignore storage quota errors while keeping in-memory state updated
-    }
-  }
-  emitStoreChange();
-}
-
 function createLineId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `wl-${crypto.randomUUID().slice(0, 8)}`;
   }
   return `wl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
-function formatUsd(amount: number): string {
-  if (!Number.isFinite(amount)) return "$0.00";
-  if (amount >= 1000) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  }
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
-
-function formatCompactTokens(tokens: number): string {
-  if (!Number.isFinite(tokens) || tokens <= 0) return "0 tokens";
-  if (tokens >= 1_000_000_000) {
-    return `${(tokens / 1_000_000_000).toFixed(2).replace(/\.00$/, "")}B tokens`;
-  }
-  if (tokens >= 1_000_000) {
-    return `${(tokens / 1_000_000).toFixed(1).replace(/\.0$/, "")}M tokens`;
-  }
-  if (tokens >= 1_000) {
-    return `${(tokens / 1_000).toFixed(1).replace(/\.0$/, "")}K tokens`;
-  }
-  return `${Math.round(tokens)} tokens`;
 }
 
 export function WorkloadForm() {
@@ -412,7 +270,26 @@ export function WorkloadForm() {
 
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
         {/* Live Cost Preview Bar */}
-        <section aria-label="Live cost preview">
+        <section aria-label="Live cost preview" className="space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-xs text-zinc-500">
+              <BarChart3 className="h-3.5 w-3.5 text-zinc-700" />
+              <span className="font-medium text-zinc-700">
+                Live Deterministic Cost Preview
+              </span>
+              <span>·</span>
+              <span>Updates instantaneously as you edit below</span>
+            </div>
+
+            <Link
+              href="/results"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-zinc-800"
+            >
+              View Full Results Dashboard
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {/* Monthly Spend */}
             <div className="rounded-xl border border-zinc-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -1039,3 +916,4 @@ export function WorkloadForm() {
     </div>
   );
 }
+
