@@ -784,7 +784,10 @@ export function WorkloadForm() {
                               Number(event.target.value) / 100,
                             )
                           }
-                          className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-zinc-200 accent-zinc-900"
+                          style={{
+                            background: `linear-gradient(to right, #18181b ${cachePct}%, #e4e4e7 ${cachePct}%)`,
+                          }}
+                          className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-lg accent-zinc-900"
                         />
                         <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
                           <span>
@@ -826,7 +829,10 @@ export function WorkloadForm() {
                               Number(event.target.value) / 100,
                             )
                           }
-                          className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-zinc-200 accent-zinc-900"
+                          style={{
+                            background: `linear-gradient(to right, #18181b ${batchPct}%, #e4e4e7 ${batchPct}%)`,
+                          }}
+                          className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-lg accent-zinc-900"
                         />
                         <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
                           <span>
