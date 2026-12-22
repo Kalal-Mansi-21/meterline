@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Layers,
   Loader2,
   Mail,
@@ -418,22 +419,47 @@ export function ResultsDashboard({
         )}
 
         {activeSharePath && !readOnly && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span>
-                Shareable snapshot ready:{" "}
-                <Link
-                  href={activeSharePath}
-                  className="font-mono font-medium underline hover:text-emerald-950"
-                >
-                  {activeSharePath}
-                </Link>
-              </span>
+          <div className="flex flex-col gap-3 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-3 text-xs text-emerald-900 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 sm:mt-0" />
+              <div className="min-w-0">
+                <p className="font-semibold text-emerald-950">
+                  Shareable snapshot ready
+                </p>
+                <p className="text-[11px] text-emerald-700">
+                  Includes dynamic Open Graph social preview card
+                </p>
+              </div>
             </div>
-            <span className="text-emerald-700">
-              Includes dynamic Open Graph social preview card
-            </span>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-emerald-900 transition-colors hover:bg-emerald-50"
+              >
+                {shareCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 text-emerald-700" />
+                    Copy Link
+                  </>
+                )}
+              </button>
+              <a
+                href={activeSharePath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-100/70 px-2.5 py-1.5 text-[11px] font-medium text-emerald-900 transition-colors hover:bg-emerald-100"
+              >
+                Open
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
           </div>
         )}
 
