@@ -128,7 +128,7 @@ export const LeadCaptureSchema = z.object({
     .array(WorkloadLineSchema)
     .min(1, "At least one workload line is required.")
     .max(25, "Maximum 25 workload lines per report."),
-  shareId: z.string().trim().min(4).max(32).optional(),
+  shareId: z.string().trim().min(4).max(4096).optional(),
 });
 
 export const ShareSnapshotSchema = z.object({

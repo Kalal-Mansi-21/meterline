@@ -348,7 +348,11 @@ export function ResultsDashboard({
                   {shareTitle || "Meterline Results Dashboard"}
                 </h1>
                 <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
-                  {readOnly ? `Shared Snapshot · ${shareId}` : "Live Analysis"}
+                  {readOnly
+                    ? shareId && !shareId.startsWith("s1_")
+                      ? `Shared Snapshot · ${shareId}`
+                      : "Shared Snapshot"
+                    : "Live Analysis"}
                 </span>
               </div>
               <p className="text-xs text-zinc-500">

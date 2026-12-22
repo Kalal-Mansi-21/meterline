@@ -137,7 +137,10 @@ export default async function OpenGraphImage({
             }}
           >
             {snapshot.lines.length} Workload
-            {snapshot.lines.length === 1 ? "" : "s"} · Snapshot #{snapshot.id}
+            {snapshot.lines.length === 1 ? "" : "s"}
+            {snapshot.id.startsWith("s1_")
+              ? " · Shared Snapshot"
+              : ` · Snapshot #${snapshot.id}`}
           </div>
         </div>
 

@@ -2,8 +2,9 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import type { CostAnalysisResult, WorkloadLine } from "@/lib/cost-engine";
-import { WorkloadLineSchema } from "@/lib/schema";
+import { ShareSnapshotSchema, WorkloadLineSchema } from "@/lib/schema";
 
 export interface StoredShareSnapshot {
   id: string;
@@ -90,20 +91,101 @@ function validateStoredLines(rawLines: unknown): WorkloadLine[] | null {
   return lines;
 }
 
+const STATELESS_PREFIX = "s1_";
+const MAX_STATELESS_ID_LENGTH = 4096;
+const MAX_INFLATED_BYTES = 32_768;
+
+/**
+ * Encodes a validated workload snapshot into a URL-safe stateless share ID
+ * (`s1_<deflate-base64url>`) so `/r/[id]` and `/r/[id]/opengraph-image` work
+ * reliably across serverless instances without Supabase.
+ */
+export function encodeStatelessShare(
+  lines: WorkloadLine[],
+  title?: string,
+): string {
+  const payload = {
+    t: title?.trim() || "Meterline Cost Breakdown",
+    l: lines,
+  };
+  const compressed = zlib.deflateRawSync(
+    Buffer.from(JSON.stringify(payload), "utf8"),
+    { level: 9 },
+  );
+  return `${STATELESS_PREFIX}${compressed.toString("base64url")}`;
+}
+
+/**
+ * Decodes and strictly validates a stateless share ID. Returns `null` for any
+ * malformed, tampered, oversized, or schema-invalid ID.
+ */
+export function decodeStatelessShare(id: string): StoredShareSnapshot | null {
+  const trimmed = id.trim();
+  if (
+    !trimmed.startsWith(STATELESS_PREFIX) ||
+    trimmed.length <= STATELESS_PREFIX.length ||
+    trimmed.length > MAX_STATELESS_ID_LENGTH
+  ) {
+    return null;
+  }
+
+  const encoded = trimmed.slice(STATELESS_PREFIX.length);
+  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) {
+    return null;
+  }
+
+  try {
+    const compressed = Buffer.from(encoded, "base64url");
+    const inflated = zlib.inflateRawSync(compressed, {
+      maxOutputLength: MAX_INFLATED_BYTES,
+    });
+    const parsed: unknown = JSON.parse(inflated.toString("utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+
+    const raw = parsed as { t?: unknown; l?: unknown };
+    const validated = ShareSnapshotSchema.safeParse({
+      title: typeof raw.t === "string" ? raw.t : undefined,
+      lines: raw.l,
+    });
+    if (!validated.success) {
+      return null;
+    }
+
+    const validLines = validateStoredLines(validated.data.lines);
+    if (!validLines) {
+      return null;
+    }
+
+    return {
+      id: trimmed,
+      title: validated.data.title?.trim() || "Meterline Cost Breakdown",
+      lines: validLines,
+      createdAt: new Date(0).toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function saveShareSnapshot(
   lines: WorkloadLine[],
   title?: string,
-): Promise<{ snapshot: StoredShareSnapshot; storage: "supabase" | "local" }> {
-  const id = generateShortId();
-  const snapshot: StoredShareSnapshot = {
-    id,
-    title: title?.trim() || "Meterline Cost Breakdown",
-    lines,
-    createdAt: new Date().toISOString(),
-  };
-
+): Promise<{
+  snapshot: StoredShareSnapshot;
+  storage: "supabase" | "stateless";
+}> {
+  const resolvedTitle = title?.trim() || "Meterline Cost Breakdown";
   const supabase = getSupabaseConfig();
   if (supabase) {
+    const id = generateShortId();
+    const snapshot: StoredShareSnapshot = {
+      id,
+      title: resolvedTitle,
+      lines,
+      createdAt: new Date().toISOString(),
+    };
     try {
       const response = await fetch(`${supabase.url}/rest/v1/meterline_shares`, {
         method: "POST",
@@ -124,26 +206,35 @@ export async function saveShareSnapshot(
         return { snapshot, storage: "supabase" };
       }
       console.warn(
-        `[meterline:shares] Supabase insert failed (${response.status}); falling back to local store.`,
+        `[meterline:shares] Supabase insert failed (${response.status}); using stateless share URL.`,
       );
     } catch (error) {
       console.warn(
-        "[meterline:shares] Supabase request failed; falling back to local store.",
+        "[meterline:shares] Supabase request failed; using stateless share URL.",
         error instanceof Error ? error.message : String(error),
       );
     }
   }
 
-  const all = await readLocalJsonMap<StoredShareSnapshot>(LOCAL_SHARES_FILE);
-  all[snapshot.id] = snapshot;
-  await writeLocalJsonMap(LOCAL_SHARES_FILE, all);
-  return { snapshot, storage: "local" };
+  const statelessId = encodeStatelessShare(lines, resolvedTitle);
+  const snapshot: StoredShareSnapshot = {
+    id: statelessId,
+    title: resolvedTitle,
+    lines,
+    createdAt: new Date().toISOString(),
+  };
+  return { snapshot, storage: "stateless" };
 }
 
 export async function getShareSnapshot(
   id: string,
 ): Promise<StoredShareSnapshot | null> {
-  const cleanId = id.trim().toLowerCase();
+  const rawId = id.trim();
+  if (rawId.startsWith(STATELESS_PREFIX)) {
+    return decodeStatelessShare(rawId);
+  }
+
+  const cleanId = rawId.toLowerCase();
   if (!/^[a-z0-9_-]{4,32}$/.test(cleanId)) {
     return null;
   }

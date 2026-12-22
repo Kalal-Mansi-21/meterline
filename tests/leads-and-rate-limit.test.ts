@@ -5,6 +5,11 @@ import {
   resetRateLimiterForTests,
 } from "@/lib/rate-limit";
 import { LeadCaptureSchema, ShareSnapshotSchema } from "@/lib/schema";
+import {
+  decodeStatelessShare,
+  encodeStatelessShare,
+  getShareSnapshot,
+} from "@/lib/storage";
 
 const SAMPLE_LINE = {
   id: "support-bot",
@@ -107,6 +112,50 @@ describe("Lead capture, share schema, and rate limiting", () => {
     const blocked = enforceRouteLimits(reqC, guard, t0 + 200);
     expect(blocked.allowed).toBe(false);
     expect(blocked.reason).toBe("global_request_cap");
+  });
+
+  it("5. encodes and decodes stateless share links accurately without Supabase", async () => {
+    const encoded = encodeStatelessShare(
+      [
+        SAMPLE_LINE,
+        {
+          id: "rag-router",
+          name: "Tiered RAG",
+          modelId: "anthropic-claude-sonnet-4",
+          monthlyInputTokens: 20_000_000,
+          monthlyOutputTokens: 4_000_000,
+          cacheHitRate: 0.5,
+          batchEligibleRate: 0.25,
+          routingSplit: [
+            { modelId: "anthropic-claude-sonnet-4", share: 0.3 },
+            { modelId: "anthropic-claude-3.5-haiku", share: 0.7 },
+          ],
+        },
+      ],
+      "Production Stack",
+    );
+
+    expect(encoded.startsWith("s1_")).toBe(true);
+    const decoded = await getShareSnapshot(encoded);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.title).toBe("Production Stack");
+    expect(decoded?.lines).toHaveLength(2);
+    expect(decoded?.lines[1]?.routingSplit).toHaveLength(2);
+
+    // LeadCaptureSchema accepts stateless shareId values
+    const leadWithStatelessShare = LeadCaptureSchema.safeParse({
+      email: "founder@acme.ai",
+      lines: [SAMPLE_LINE],
+      shareId: encoded,
+    });
+    expect(leadWithStatelessShare.success).toBe(true);
+  });
+
+  it("6. rejects malformed or tampered stateless share IDs", () => {
+    expect(decodeStatelessShare("s1_not-valid-deflate")).toBeNull();
+    expect(decodeStatelessShare("s1_")).toBeNull();
+    expect(decodeStatelessShare("invalid!")).toBeNull();
+    expect(decodeStatelessShare("rp5gyfmn")).toBeNull();
   });
 });
 
