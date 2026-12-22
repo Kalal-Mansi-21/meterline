@@ -61,4 +61,13 @@ The intake endpoint **never crashes the UI** and never exposes raw stack traces 
 | No API key configured in env | `200` | `{ fallback: true, error: "AI intake is currently offline..." }` | Shows calm inline banner; manual calculator remains 100% functional |
 | Upstream API timeout / HTTP error | `200` | `{ fallback: true, error: "We couldn't reach the AI parser..." }` | Preserves existing manual rows and points user to manual controls |
 | Non-JSON or Zod schema mismatch | `422` | `{ fallback: true, error: "The parsed workload didn't match..." }` | Rejects malformed data before touching state; directs user to manual form |
+| Per-IP or global rate limit exceeded | `429` | `{ fallback: true, error: "Too many AI parse requests..." }` + `Retry-After` header | Shows calm inline banner; manual calculator is unaffected |
+
+## Reliability Hardening
+
+- **Payload normalization:** `normalizeRawIntakePayload()` removes harmless quirks (`routingSplit: []` or `null`, `cacheWriteRate: null`, blank assumptions) before strict Zod validation. Invalid splits, numbers, and models are still rejected.
+- **Automatic retry:** One retry (1.5s backoff) on transient upstream `429` / `500` / `502` / `503` / `504` responses.
+- **Gemini structured output:** Requests pass a `responseSchema` with `enum` constraints for `providerId` and `modelId`, and thinking-model `thought` parts are ignored when extracting JSON.
+- **Server logging:** Upstream errors, non-JSON responses, and Zod issues are logged server-side with `console.error("[/api/intake] ...")` (never the API key).
+- **Rate limiting:** 20 requests/min per IP and 300 requests/hour globally (`lib/rate-limit.ts`).
 

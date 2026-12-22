@@ -91,3 +91,31 @@ Completed the visual Results Dashboard with Recharts interactive charts and a 6-
 ### Testing & Verification
 - Added 4 Vitest unit tests in `tests/leads-and-rate-limit.test.ts` covering `LeadCaptureSchema`, `ShareSnapshotSchema`, per-IP rate-limit windowing/reset, and global request-cap enforcement (15 total passing tests across 3 test files).
 - Verified `npm run lint`, `npm run typecheck`, and `npm test` all pass with exit code `0`.
+
+---
+
+## Day 4 — 2026-12-22
+
+### Summary
+Final polish and deployment readiness: audited every root Markdown doc, refreshed outdated architecture and prompt docs, added a Vercel deployment guide with the Supabase schema, and finalized the README for submission.
+
+### What Was Done
+- **Documentation audit:** Verified all relative links across `PRICING_SOURCES.md`, `MODEL_TIERS.md`, `PROMPTS.md`, `ARCHITECTURE.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`, `BUILD_LOG.md`, and `README.md` resolve. `ARCHITECTURE.md` now covers the Day 3 components (dashboard, shares, leads, rate limiting, storage) with an updated Mermaid diagram and a Known Limitations section. `PROMPTS.md` now documents the `429` rate-limit response, payload normalization, retry, and structured-output hardening. `CUSTOMER_CONVERSATIONS.md` was left as the blank template (no interviews fabricated).
+- **`DEPLOYMENT.md`:** Vercel steps, required vs. optional env vars, Supabase SQL for `meterline_shares` and `meterline_leads` (RLS enabled), post-deploy smoke test, and known limitations.
+- **README:** Day 3 features moved to Shipped Features, API table covers `/api/intake`, `/api/leads`, `/api/shares`, test table shows 15/15 tests across 3 files plus a passing production build, and a Deployment (Vercel) section lists the env vars.
+
+### 4-Day Build Recap
+| Day | Focus | Outcome |
+| --- | --- | --- |
+| 1 | Catalog, cost engine, CI | 18-model catalog, deterministic engine, 6 tests |
+| 2 | Schema, AI intake, form UI | Zod schemas, `/api/intake` with fallback, live calculator, 11 tests |
+| 3 | Dashboard, leads, shares | Recharts dashboard, 6x3 matrix, rate limiting, `/r/[id]` + OG images, 15 tests |
+| 4 | Docs and deployment | Deployment guide, refreshed docs, final README |
+
+### Verification
+- `npm run lint`, `npm run typecheck`, `npm test` (15/15 across 3 files), and `npm run build` all exit `0`.
+
+### Submission Readiness / Remaining Manual Steps
+- Deploy to Vercel and set env vars (see `DEPLOYMENT.md`); create the Supabase tables if durable shares are wanted.
+- Fill in 3 real interviews in `CUSTOMER_CONVERSATIONS.md`.
+- Verify provider prices against official pages and update `PRICING_SOURCES.md` (`Last Verified`).
