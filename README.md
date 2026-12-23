@@ -2,11 +2,13 @@
 
 **Deterministic LLM API cost breakdown & optimization engine across 6 providers.**
 
+**Live Demo:** https://meterline-liart.vercel.app
+
 [![CI](https://github.com/Kalal-Mansi-21/meterline/actions/workflows/ci.yml/badge.svg)](https://github.com/Kalal-Mansi-21/meterline/actions/workflows/ci.yml)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4)
-![Vitest](https://img.shields.io/badge/Vitest-15%2F15_passing-6E9F18)
+![Vitest](https://img.shields.io/badge/Vitest-17%2F17_passing-6E9F18)
 
 ---
 
@@ -65,7 +67,7 @@ All checks pass locally and lint, typecheck, and tests run automatically on ever
 | --- | --- | --- | --- |
 | **Lint** | `npm run lint` | Passing (exit `0`) | ESLint + `eslint-config-next` (Core Web Vitals & TypeScript) |
 | **Typecheck** | `npm run typecheck` | Passing (exit `0`) | Strict TypeScript (`tsc --noEmit`) |
-| **Unit Tests** | `npm test` | **15 / 15 passing** (3 files) | 6 cost-engine ([`tests/cost-engine.test.ts`](./tests/cost-engine.test.ts)) + 5 intake schema ([`tests/intake-schema.test.ts`](./tests/intake-schema.test.ts)) + 4 lead/share schema and rate-limit ([`tests/leads-and-rate-limit.test.ts`](./tests/leads-and-rate-limit.test.ts)) |
+| **Unit Tests** | `npm test` | **17 / 17 passing** (3 files) | 6 cost-engine ([`tests/cost-engine.test.ts`](./tests/cost-engine.test.ts)) + 5 intake schema ([`tests/intake-schema.test.ts`](./tests/intake-schema.test.ts)) + 6 lead/share/rate-limit/stateless share ([`tests/leads-and-rate-limit.test.ts`](./tests/leads-and-rate-limit.test.ts)) |
 | **Production Build** | `npm run build` | Passing (exit `0`) | Next.js 16 Turbopack build of all routes (`/`, `/results`, `/r/[id]`, OG image, 3 API routes) |
 
 ### Sample Verified Calculations
@@ -108,13 +110,15 @@ LLM_API_KEY=your_llm_api_key
 ```bash
 npm run lint       # ESLint
 npm run typecheck  # TypeScript
-npm test           # Vitest (15 tests)
+npm test           # Vitest (17 tests)
 npm run build      # Production build
 ```
 
 ---
 
 ## Deployment (Vercel)
+
+**Production URL:** https://meterline-liart.vercel.app
 
 Import the repo into Vercel (Next.js is auto-detected) and set any of these environment variables. Everything is optional; see [`DEPLOYMENT.md`](./DEPLOYMENT.md) for step-by-step instructions and the Supabase SQL schema.
 
@@ -150,7 +154,7 @@ meterline/
 │   ├── workload-store.ts     # localStorage store + formatters
 │   ├── rate-limit.ts         # Per-IP and global request caps
 │   └── storage.ts            # Supabase / Resend adapters with local fallbacks
-├── tests/                    # 3 Vitest files (15 tests)
+├── tests/                    # 3 Vitest files (17 tests)
 └── .github/workflows/ci.yml  # GitHub Actions CI (lint, typecheck, test on Node 22)
 ```
 
@@ -165,4 +169,4 @@ meterline/
 - [`LANDING_COPY.md`](./LANDING_COPY.md) — Hero, value pillars, and microcopy
 - [`METRICS.md`](./METRICS.md) — North star, funnel, and reliability metrics
 - [`BUILD_LOG.md`](./BUILD_LOG.md) — Chronological daily engineering log
-- [`CUSTOMER_CONVERSATIONS.md`](./CUSTOMER_CONVERSATIONS.md) — Customer discovery interview template
+- [`CUSTOMER_CONVERSATIONS.md`](./CUSTOMER_CONVERSATIONS.md) — 3 real customer discovery interviews and synthesis
